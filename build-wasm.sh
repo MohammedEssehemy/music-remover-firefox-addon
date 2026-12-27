@@ -23,6 +23,10 @@ cd "$SRC"
 git fetch --quiet origin "$DFN_COMMIT" 2>/dev/null || true
 git checkout --quiet --force "$DFN_COMMIT"
 cp "$EXT/build/DeepFilterNet-Cargo.lock" Cargo.lock
+# libDF skips the deep filtering stage once its local SNR estimate is above 20 dB. With
+# quiet background music that cuts the voice, so raise that threshold to 35 dB.
+sed -i.bak 's/\.with_atten_lim(atten_lim);/.with_atten_lim(atten_lim).with_thresholds(-10., 30., 35.);/' libDF/src/wasm.rs
+grep -q 'with_thresholds' libDF/src/wasm.rs || { echo "threshold patch did not apply"; exit 1; }
 # Rust writes source paths into panic messages. Map the machine's own paths (the cargo
 # home with the crates, and this checkout) to fixed names, so the result is the same on
 # every machine and holds no local user or folder names.
