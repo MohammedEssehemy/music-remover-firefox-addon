@@ -47,12 +47,42 @@ function addHeapObject(obj) {
     return idx;
 }
 /**
-* Get DeepFilterNet frame size in samples.
+* Set DeepFilterNet attenuation limit.
+*
+* Args:
+*     - lim_db: New attenuation limit in dB.
 * @param {number} st
+* @param {number} lim_db
+*/
+export function df_set_atten_lim(st, lim_db) {
+    wasm.df_set_atten_lim(st, lim_db);
+}
+
+let WASM_VECTOR_LEN = 0;
+
+function passArray8ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 1, 1) >>> 0;
+    getUint8Memory0().set(arg, ptr / 1);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
+}
+/**
+* Create a DeepFilterNet Model
+*
+* Args:
+*     - path: File path to a DeepFilterNet tar.gz onnx model
+*     - atten_lim: Attenuation limit in dB.
+*
+* Returns:
+*     - DF state doing the full processing: stft, DNN noise reduction, istft.
+* @param {Uint8Array} model_bytes
+* @param {number} atten_lim
 * @returns {number}
 */
-export function df_get_frame_length(st) {
-    const ret = wasm.df_get_frame_length(st);
+export function df_create(model_bytes, atten_lim) {
+    const ptr0 = passArray8ToWasm0(model_bytes, wasm.__wbindgen_malloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.df_create(ptr0, len0, atten_lim);
     return ret >>> 0;
 }
 
@@ -64,8 +94,6 @@ function getFloat32Memory0() {
     }
     return cachedFloat32Memory0;
 }
-
-let WASM_VECTOR_LEN = 0;
 
 function passArrayF32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
@@ -95,6 +123,16 @@ export function df_process_frame(st, input) {
 }
 
 /**
+* Get DeepFilterNet frame size in samples.
+* @param {number} st
+* @returns {number}
+*/
+export function df_get_frame_length(st) {
+    const ret = wasm.df_get_frame_length(st);
+    return ret >>> 0;
+}
+
+/**
 * Set DeepFilterNet post filter beta. A beta of 0 disables the post filter.
 *
 * Args:
@@ -104,44 +142,6 @@ export function df_process_frame(st, input) {
 */
 export function df_set_post_filter_beta(st, beta) {
     wasm.df_set_post_filter_beta(st, beta);
-}
-
-function passArray8ToWasm0(arg, malloc) {
-    const ptr = malloc(arg.length * 1, 1) >>> 0;
-    getUint8Memory0().set(arg, ptr / 1);
-    WASM_VECTOR_LEN = arg.length;
-    return ptr;
-}
-/**
-* Create a DeepFilterNet Model
-*
-* Args:
-*     - path: File path to a DeepFilterNet tar.gz onnx model
-*     - atten_lim: Attenuation limit in dB.
-*
-* Returns:
-*     - DF state doing the full processing: stft, DNN noise reduction, istft.
-* @param {Uint8Array} model_bytes
-* @param {number} atten_lim
-* @returns {number}
-*/
-export function df_create(model_bytes, atten_lim) {
-    const ptr0 = passArray8ToWasm0(model_bytes, wasm.__wbindgen_malloc);
-    const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.df_create(ptr0, len0, atten_lim);
-    return ret >>> 0;
-}
-
-/**
-* Set DeepFilterNet attenuation limit.
-*
-* Args:
-*     - lim_db: New attenuation limit in dB.
-* @param {number} st
-* @param {number} lim_db
-*/
-export function df_set_atten_lim(st, lim_db) {
-    wasm.df_set_atten_lim(st, lim_db);
 }
 
 function handleError(f, args) {
